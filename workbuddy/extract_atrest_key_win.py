@@ -247,7 +247,7 @@ def main():
         print("（未能在本地 auth 文件找到信封 keyId，跳过比对）")
     print()
     print("复制下面这行，粘贴到 get_wb_headers_win.py 的 AT_REST_SECRET_KEY = \"\" 中：")
-    print("AT_REST_SECRET_KEY = \"%s\"" % secret)
+    print("AT_REST_SECRET_KEY = %s" % secret)
 
 
 if __name__ == "__main__":

@@ -240,7 +240,7 @@ def main():
         print("（未能在本地 auth 文件找到信封 keyId，跳过比对）")
     print()
     print("把下面这行写入 get_wb_headers_mac.py 顶部的 AT_REST_SECRET_KEY")
-    print("AT_REST_SECRET_KEY = \"%s\"" % secret)
+    print("AT_REST_SECRET_KEY = %s" % secret)
 
 
 if __name__ == "__main__":
