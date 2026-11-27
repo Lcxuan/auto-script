@@ -76,6 +76,30 @@ def post_checkin(page, retries: int = 5, delay_ms: int = 2000) -> dict:
     raise RuntimeError(f"签到请求连续 {retries} 次被安全 SDK 拦截，未获得业务响应")
 
 
+def open_home(page, retries: int = 3, delay_ms: int = 3000) -> None:
+    """打开首页，对 ERR_CONNECTION_CLOSED 等网络层错误重试。
+
+    这类错误来自代理节点抖动或网络瞬断（不是脚本逻辑问题），
+    首次失败后稍等重试通常即可恢复。
+    """
+    from playwright.sync_api import Error as PlaywrightError
+
+    for attempt in range(1, retries + 1):
+        try:
+            page.goto(HOME_URL, wait_until="domcontentloaded", timeout=30000)
+            return
+        except PlaywrightError as error:
+            reason = str(error).splitlines()[0]
+            if attempt == retries:
+                raise RuntimeError(
+                    f"无法打开 {HOME_URL}（已重试 {retries} 次）：{reason}；"
+                    "请检查网络或代理是否可用"
+                ) from error
+            print(f"[重试 {attempt}/{retries}] 打开首页失败：{reason}，"
+                  f"{delay_ms}ms 后重试", file=sys.stderr)
+            page.wait_for_timeout(delay_ms)
+
+
 def close_browser(browser) -> None:
     """直接结束浏览器进程，绝不阻塞。
 
@@ -111,7 +135,7 @@ def checkin() -> int:
                 # domcontentloaded 快速可靠（juejin 页面的 load 事件可能被子资源阻塞很久，
                 # 不能等它）；SDK 是否就绪由下一步轮询判定，那才是真正的就绪信号
                 print("[1/3] 打开掘金首页...", file=sys.stderr)
-                page.goto(HOME_URL, wait_until="domcontentloaded", timeout=30000)
+                open_home(page)
                 print("[2/3] 等待安全 SDK (sdk-glue) 就绪...", file=sys.stderr)
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline:
